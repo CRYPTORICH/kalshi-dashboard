@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalshi Portfolio — ChaosBot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0a0c10;
+  --surface: #11151d;
+  --surface2: #171c26;
+  --border: #1e2430;
+  --text: #c8ccd4;
+  --text-dim: #6b7280;
+  --gold: #C8A44C;
+  --gold-dim: rgba(200,164,76,0.15);
+  --green: #3BA67B;
+  --green-dim: rgba(59,166,123,0.15);
+  --red: #D4544B;
+  --red-dim: rgba(212,84,75,0.15);
+  --blue: #4A90D9;
+  --radius: 10px;
+  --glass: rgba(17,21,29,0.85);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; min-height:100vh; }
+.container { max-width:1440px; margin:0 auto; padding:20px 24px; }
+
+/* Hero */
+.hero { display:flex; gap:16px; margin-bottom:20px; flex-wrap:wrap; }
+.hero-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 20px; flex:1; min-width:140px; }
+.hero-card .label { font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-dim); margin-bottom:4px; }
+.hero-card .value { font-family:'JetBrains Mono',monospace; font-size:22px; font-weight:600; }
+.hero-card .sub { font-size:11px; color:var(--text-dim); margin-top:2px; }
+.hero-card.balance { border-left:3px solid var(--gold); }
+.hero-card.pnl { border-left:3px solid var(--green); }
+.hero-card.wr { border-left:3px solid var(--blue); }
+.hero-card.open { border-left:3px solid var(--red); }
+
+/* Grid */
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:16px; }
+
+/* Panel */
+.panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+.panel-header { padding:12px 16px; border-bottom:1px solid var(--border); font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-dim); display:flex; justify-content:space-between; align-items:center; }
+.panel-body { padding:16px; }
+.chart-wrap { position:relative; height:240px; }
+.chart-wrap.tall { height:320px; }
+
+/* Coin grid */
+.coin-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; }
+.coin-card { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:12px; text-align:center; }
+.coin-card .coin-name { font-weight:700; font-size:14px; margin-bottom:4px; }
+.coin-card .yes-no { display:flex; justify-content:center; gap:12px; margin:6px 0; }
+.coin-card .side { font-size:11px; color:var(--text-dim); }
+.coin-card .price { font-family:'JetBrains Mono',monospace; font-size:15px; font-weight:600; }
+.coin-card .price.yes { color:var(--green); }
+.coin-card .price.no { color:var(--red); }
+.coin-card .last { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text-dim); margin-top:4px; }
+.coin-card.no-market { opacity:0.4; }
+.coin-card.no-market .coin-status { font-size:10px; color:var(--text-dim); margin-top:4px; }
+
+/* Trade table */
+.trade-table { width:100%; border-collapse:collapse; font-size:12px; }
+.trade-table th { text-align:left; padding:8px 10px; border-bottom:1px solid var(--border); color:var(--text-dim); font-weight:500; font-size:10px; text-transform:uppercase; letter-spacing:0.5px; }
+.trade-table td { padding:7px 10px; border-bottom:1px solid var(--border); font-family:'JetBrains Mono',monospace; }
+.trade-table tr:hover { background:var(--surface2); }
+.win { color:var(--green); }
+.loss { color:var(--red); }
+.tag { font-size:10px; padding:2px 6px; border-radius:4px; }
+.tag-yes { background:var(--green-dim); color:var(--green); }
+.tag-no { background:var(--red-dim); color:var(--red); }
+
+/* Strategy bars */
+.strat-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:12px; }
+.strat-name { width:80px; font-weight:500; color:var(--text); flex-shrink:0; }
+.strat-bar-wrap { flex:1; height:20px; background:var(--surface2); border-radius:4px; overflow:hidden; position:relative; }
+.strat-bar { height:100%; border-radius:4px; transition:width 0.3s; }
+.strat-pnl { font-family:'JetBrains Mono',monospace; font-size:12px; width:80px; text-align:right; flex-shrink:0; }
+.strat-wr { font-size:10px; color:var(--text-dim); width:40px; text-align:right; flex-shrink:0; }
+
+/* Status bar */
+.status-bar { display:flex; gap:16px; align-items:center; padding:8px 16px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:20px; font-size:11px; color:var(--text-dim); }
+.status-dot { width:8px; height:8px; border-radius:50%; }
+.status-dot.live { background:var(--green); }
+.status-dot.idle { background:var(--red); }
+.status-dot.stale { background:var(--gold); }
+
+/* Pulsing update */
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+.pulse { animation:pulse 0.6s ease-in-out; }
+
+@media(max-width:768px) {
+  .grid-2, .grid-3 { grid-template-columns:1fr; }
+  .hero { gap:8px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Status bar -->
+  <div class="status-bar">
+    <div class="status-dot live" id="statusDot"></div>
+    <span id="statusText">Loading...</span>
+    <span style="margin-left:auto;font-family:'JetBrains Mono',monospace" id="updateTime"></span>
+  </div>
+
+  <!-- Hero -->
+  <div class="hero" id="hero"></div>
+
+  <!-- Coin grid + Positions -->
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-header">9-Coin Markets</div>
+      <div class="panel-body"><div class="coin-grid" id="coinGrid"></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">Open Positions <span style="font-family:'JetBrains Mono',monospace" id="posCount">0</span></div>
+      <div class="panel-body" id="positionsPanel"><span style="color:var(--text-dim)">No open positions</span></div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-header">Cumulative P&amp;L</div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="pnlChart"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">Balance Tracking</div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="balanceChart"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- Coin + Strategy breakdown -->
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-header">P&amp;L by Coin</div>
+      <div class="panel-body"><div class="chart-wrap tall"><canvas id="coinChart"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">Strategy Performance</div>
+      <div class="panel-body" id="strategyPanel"></div>
+    </div>
+  </div>
+
+  <!-- Trade history -->
+  <div class="panel" style="margin-top:16px">
+    <div class="panel-header">Recent Trades <span style="font-family:'JetBrains Mono',monospace" id="tradeCount">0</span></div>
+    <div class="panel-body" style="max-height:400px;overflow-y:auto">
+      <table class="trade-table">
+        <thead><tr><th>Coin</th><th>Side</th><th>P&amp;L</th><th>Strategy</th></tr></thead>
+        <tbody id="tradeBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+let charts = {};
+const COLORS = { green:'#3BA67B', red:'#D4544B', gold:'#C8A44C', blue:'#4A90D9', bg:'#0a0c10', surface:'#171c26' };
+
+function fmt$(n) { return '$'+n.toFixed(2); }
+function fmtPct(n) { return n.toFixed(1)+'%'; }
+function ago(ts) { const s=(Date.now()/1000-ts)|0; if(s<60)return s+'s ago'; if(s<3600)return (s/60|0)+'m ago'; return (s/3600|0)+'h ago'; }
+
+async function load() {
+  try {
+    const r = await fetch('data.json?'+Date.now());
+    const d = await r.json();
+    render(d);
+    document.getElementById('statusDot').className = 'status-dot live';
+    document.getElementById('statusText').textContent = 'Live · '+new Date(d.ts_iso).toLocaleString();
+    document.getElementById('updateTime').textContent = 'updated '+ago(d.ts);
+  } catch(e) {
+    document.getElementById('statusDot').className = 'status-dot idle';
+    document.getElementById('statusText').textContent = 'Offline — no data.json found';
+  }
+}
+
+function render(d) {
+  const s = d.stats;
+
+  // Hero
+  document.getElementById('hero').innerHTML = `
+    <div class="hero-card balance"><div class="label">Balance</div><div class="value" style="color:var(--gold)">${fmt$(d.balance||0)}</div></div>
+    <div class="hero-card pnl"><div class="label">Total P&amp;L</div><div class="value" style="color:${s.total_pnl>=0?'var(--green)':'var(--red)'}">${fmt$(s.total_pnl)}</div><div class="sub">PF ${s.profit_factor}</div></div>
+    <div class="hero-card wr"><div class="label">Win Rate</div><div class="value" style="color:var(--blue)">${fmtPct(s.wr)}</div><div class="sub">${s.wins}W / ${s.losses}L</div></div>
+    <div class="hero-card open"><div class="label">Open Positions</div><div class="value" style="color:var(--red)">${d.position_count}</div><div class="sub">Streak ${s.streak}🔥</div></div>
+    <div class="hero-card"><div class="label">Markets Live</div><div class="value">${Object.keys(d.markets).length}/${d.coins.length}</div><div class="sub">${d.resting_orders} resting orders</div></div>
+    <div class="hero-card"><div class="label">Avg Win/Loss</div><div class="value">${fmt$(s.avg_win)} / ${fmt$(s.avg_loss)}</div><div class="sub">${s.total_trades} settled</div></div>
+  `;
+
+  // Coin grid
+  let coinHTML = '';
+  for (const c of d.coins) {
+    const m = d.markets[c];
+    if (m) {
+      coinHTML += `<div class="coin-card">
+        <div class="coin-name">${c}</div>
+        <div class="yes-no">
+          <div><div class="side">YES</div><div class="price yes">${m.yes_bid??'—'}¢</div></div>
+          <div><div class="side">NO</div><div class="price no">${m.yes_ask!=null?(100-m.yes_ask).toFixed(1):'—'}¢</div></div>
+        </div>
+        <div class="last">Last ${m.last_price??'—'}¢</div>
+      </div>`;
+    } else {
+      coinHTML += `<div class="coin-card no-market"><div class="coin-name">${c}</div><div class="coin-status">no market</div></div>`;
+    }
+  }
+  document.getElementById('coinGrid').innerHTML = coinHTML;
+
+  // Positions
+  document.getElementById('posCount').textContent = d.position_count;
+  if (d.open_positions.length === 0) {
+    document.getElementById('positionsPanel').innerHTML = '<span style="color:var(--text-dim)">No open positions — bot is idle</span>';
+  } else {
+    document.getElementById('positionsPanel').innerHTML = d.open_positions.map(p => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px">
+        <div><strong>${p.coin||p.ticker}</strong> <span style="color:var(--text-dim)">${p.title||''}</span></div>
+        <div style="font-family:'JetBrains Mono',monospace">
+          <span style="color:var(--green)">YES ${p.yes_count||0}</span>
+          <span style="color:var(--red);margin-left:8px">NO ${p.no_count||0}</span>
+          <span style="margin-left:12px;color:${(p.unrealized_pnl||0)>=0?'var(--green)':'var(--red)'}">${fmt$(p.unrealized_pnl||0)}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // P&L Chart
+  const pnlData = s.cumulative_pnl || [];
+  const labels = pnlData.map(p => new Date(p.ts*1000).toLocaleDateString('en-US',{month:'short',day:'numeric'}));
+  const values = pnlData.map(p => p.pnl);
+  if (charts.pnl) charts.pnl.destroy();
+  charts.pnl = new Chart(document.getElementById('pnlChart'), {
+    type:'line', data:{labels,datasets:[{
+      data:values, borderColor:COLORS.green, backgroundColor:'rgba(59,166,123,0.05)',
+      fill:true, tension:0.3, pointRadius:0, borderWidth:1.5
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt$(c.raw)}}},
+      scales:{x:{display:false},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>fmt$(v),font:{family:'JetBrains Mono',size:10}}}}}
+  });
+
+  // Balance Chart (simulated from P&L + starting balance)
+  const startBal = (d.balance||16) - s.total_pnl;
+  const balValues = values.map(v => startBal + v);
+  if (charts.bal) charts.bal.destroy();
+  charts.bal = new Chart(document.getElementById('balanceChart'), {
+    type:'line', data:{labels,datasets:[{
+      data:balValues, borderColor:COLORS.gold, backgroundColor:'rgba(200,164,76,0.05)',
+      fill:true, tension:0.3, pointRadius:0, borderWidth:1.5
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt$(c.raw)}}},
+      scales:{x:{display:false},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>fmt$(v),font:{family:'JetBrains Mono',size:10}}}}}
+  });
+
+  // Coin breakdown chart
+  const coinData = (s.coin_breakdown||[]).slice(0,9);
+  if (charts.coin) charts.coin.destroy();
+  charts.coin = new Chart(document.getElementById('coinChart'), {
+    type:'bar', data:{labels:coinData.map(c=>c.coin),datasets:[{
+      data:coinData.map(c=>c.pnl), backgroundColor:coinData.map(c=>c.pnl>=0?COLORS.green+'88':COLORS.red+'88'),
+      borderColor:coinData.map(c=>c.pnl>=0?COLORS.green:COLORS.red), borderWidth:1, borderRadius:3
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt$(c.raw)}}},
+      scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>fmt$(v),font:{family:'JetBrains Mono',size:10}}},y:{ticks:{font:{size:11}}}}}
+  });
+
+  // Strategy
+  const strats = (s.strategy_breakdown||[]).slice(0,8);
+  const maxPnL = Math.max(...strats.map(s=>Math.abs(s.pnl)), 1);
+  document.getElementById('strategyPanel').innerHTML = strats.map(st => `
+    <div class="strat-row">
+      <div class="strat-name">${st.strategy}</div>
+      <div class="strat-bar-wrap">
+        <div class="strat-bar" style="width:${Math.min(Math.abs(st.pnl)/maxPnL*100,100)}%;background:${st.pnl>=0?COLORS.green:COLORS.red}"></div>
+      </div>
+      <div class="strat-pnl" style="color:${st.pnl>=0?COLORS.green:COLORS.red}">${fmt$(st.pnl)}</div>
+      <div class="strat-wr">${st.wr}%</div>
+    </div>
+  `).join('') || '<span style="color:var(--text-dim)">No strategy data</span>';
+
+  // Trades
+  document.getElementById('tradeCount').textContent = s.total_trades;
+  document.getElementById('tradeBody').innerHTML = (s.recent_trades||[]).slice().reverse().map(t => `
+    <tr>
+      <td>${t.coin}</td>
+      <td><span class="tag ${t.side==='yes'?'tag-yes':'tag-no'}">${t.side.toUpperCase()}</span></td>
+      <td class="${t.won?'win':'loss'}">${t.pnl>=0?'+':''}${fmt$(t.pnl)}</td>
+      <td style="color:var(--text-dim)">${t.strategy}</td>
+    </tr>
+  `).join('');
+}
+
+load();
+setInterval(load, 15000);
+</script>
+</body>
+</html>
